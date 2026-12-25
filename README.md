@@ -1,5 +1,9 @@
 # farrz-ple
 
+This README replaces the upstream documentation for this development fork.
+See [LICENSE](LICENSE) for the original copyright notices and [CHANGELOG.md](CHANGELOG.md)
+for local modifications.
+
 Development harness for Physical-Engineering’s Last Exam. The initial configuration uses
 `google-cloud/gemini-4-neon`, lean mode, high effort and a 120,000-token compaction threshold.
 The Kit starts `serve.py`. The model endpoint and credentials come from the evaluation environment.
@@ -7,8 +11,7 @@ The Kit starts `serve.py`. The model endpoint and credentials come from the eval
 ## Development baseline
 
 `farrz-ple-b0` imports the engineering harness at revision
-`13207d9dd32e9cf10ba69a363a2502e8851cad1f`. The original notices are in
-[LICENSE](LICENSE). [Changes](CHANGELOG.md) records local modifications.
+`13207d9dd32e9cf10ba69a363a2502e8851cad1f`.
 No performance result has been measured for this checkout.
 
 ## Artifacts

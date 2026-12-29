@@ -2,7 +2,7 @@
 
 **Run an engineering agent on a PLE task.** Give the agent a project brief and drawings through the [Physical-Engineering’s Last Exam Kit](https://github.com/google-research/ple/tree/40357c967e22240509792623c54ffd4a61e044d3). It can write calculation scripts, inspect files and geometry, and revise a design after review. The Kit starts the agent, provides an isolated workspace and grades the handoff.
 
-[Run one task](#run-one-task) · [Read the result](#read-the-result) · [Change the setup](#change-the-setup) · [Troubleshooting](#troubleshooting) · [How it works](#how-a-design-reaches-the-evaluator) · [Results](#development-results) · [Credits](#implementation-and-credits) · [License](LICENSE)
+[Run one task](#run-one-task) · [Read the result](#read-the-result) · [Change the setup](#change-the-setup) · [Troubleshooting](#troubleshooting) · [How it works](#how-a-design-reaches-the-evaluator) · [Results](#development-results) · [MEP reruns](#same-harness-different-routes) · [Credits](#implementation-and-credits) · [License](LICENSE)
 
 | Start here | What you need |
 |---|---|
@@ -159,6 +159,28 @@ Both GPT solvers, their same-model reviewers and the GPT-6.2 Sol Medium developm
 A normal result required a completed solve, a completed review if triggered, and a confirmed Kit score. We retained zeros. We used High for both routing tasks and XHigh on the remaining 27. Cached input is counted once. Unresolved usage makes totals lower bounds. Both models belong to one family. The table contains no sponsored-model or hidden-set results.
 
 **Why check versions?** Across 344 audit reports the output changed after a passing script check 61 times. The system flagged all 61 earlier results as stale. In 58 cases the author had already supplied a new passing check in the same audit. Both models still scored below 0.40 on the same 11 tasks. A current check can overlook a governing requirement.
+
+### Same harness, different routes
+
+**Both GPT models scored zero on their first offset run with a completed review. Each later exceeded 0.95.** We reran `data-hall-mep-routing-offset` via SIWC at High effort. Each model kept its own fixed configuration. Both used the same G7 Python code and dependencies.
+
+The table includes all seven runs that completed both solving and review. Wave IDs match the [routing records](https://github.com/farrz901-art/Ple-Freehand-farrz/blob/f4b47377bbcd0e78a92ce63267bd6a06f63e37e3/data/routing.csv). Six other attempts ended during solving or review. Power gap measures how close the electrical supply route came to the service entry used for grading. The limit is **2,500 mm**.
+
+| Solver | Wave | Power gap | Total route length | Connectivity | Kit score |
+|---|---:|---:|---:|---|---:|
+| GPT-6.3 Astra | 4 | 2,800 mm | 184.2 m | Fail (power) | 0 |
+| GPT-6.3 Astra | 6 | 3,350 mm | 225.3 m | Fail (power + cooling) | 0 |
+| GPT-6.3 Astra | 7 | 836 mm | 253.8 m | Pass | **0.686246** |
+| GPT-6.3 Astra | 10 | 1,930 mm | 152.4 m | Pass | **0.955621** |
+| GPT-6.2 Sol | 1 | 2,770 mm | 261.7 m | Fail (power) | 0 |
+| GPT-6.2 Sol | 3 | 4,430 mm | 241.2 m | Fail (power) | 0 |
+| GPT-6.2 Sol | 4 | 1,950 mm | 142.6 m | Pass | **0.958457** |
+
+**What changed between runs?** All seven designs used the 12.47 m entry dimension on the west wall and had zero hard clashes. The [grader’s reference entry differed from the drawing](https://github.com/farrz901-art/Ple-Freehand-farrz/blob/f4b47377bbcd0e78a92ce63267bd6a06f63e37e3/RESEARCH.md#geometric-sensitivity). It used a point about 4.91 m along that wall. Four routes failed the power entry check, and one of those also failed the cooling entry check. Sol’s power route missed the limit by 270 mm in wave 1 and cleared it by 550 mm in wave 4.
+
+The harness also leaves modeling decisions to the solver. In wave 7 Astra drew 32 physical pipe connections to 16 cooling units. In [wave 10](artifacts/data-hall-mep-routing-offset/final_message.md) it represented those branches as logical connections in the building model. Both designs passed connectivity, but the grader counted 253.8 m of routing in one and 152.4 m in the other. Other design choices changed too, so we cannot isolate the effect of that decision on the score.
+
+We saw substantial autonomy in how the GPT models interpreted the brief and built their routes. Gemini 4 Neon may behave differently. We have no matched Neon reruns to establish whether its scores vary less. We deliberately retried failures, so these seven runs cannot estimate the probability of success on a fresh attempt. The 29-task averages retain both initial zeros. The [published export](artifacts/data-hall-mep-routing-offset/) uses Astra wave 10.
 
 ## How a design reaches the evaluator
 

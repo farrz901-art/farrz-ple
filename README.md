@@ -1,47 +1,107 @@
 # farrz-ple
 
-An engineering agent for the PLE Kit. Run with the provided submission.yaml. The evaluation environment supplies the model endpoint. No local gateway is required in competition.
+**An engineering agent that checks the work it is about to submit.** It reads project files and drawings, writes and runs calculations, and checks saved deliverables. When a file changes, the agent can tell which earlier checks need another look.
 
-## Origin
+[Results](#development-results) · [How it works](#how-a-design-reaches-the-evaluator) · [Contributions](#implementation-and-credits) · [Exports](#what-is-in-this-submission) · [Run the Kit](#reproduce-the-entry) · [Apache 2.0](LICENSE)
 
-This branch starts from farrz-ple c3c8d09, built on Google Research PLE [custom-openai](https://github.com/google-research/ple/tree/40357c967e22240509792623c54ffd4a61e044d3/sample_submissions/custom-openai). The native bridge, Responses transport, engineering probes and output contract remain in use.
+| Competition target | Development experiments | Selected exports |
+|---|---|---|
+| [Gemini 4 Neon](submission.yaml) | Two GPT models via SIWC, 29 tasks each | [25 Astra exports](artifacts/manifest.json), four omitted |
 
-The runtime incorporates code from [Veritas PLE v2.5 by Omar Mohamed](https://github.com/omar7550/veritas-ple/tree/49e54970f36126b6e6391a114947218da64dd4b3) through the local farrz-ple R2 fork ab2a344. Both sources use the Apache License 2.0. See LICENSE. The exported task results in this entry were produced by our development runs. No upstream contest results are included.
+Built on [Google Research's PLE sample](https://github.com/google-research/ple/tree/40357c967e22240509792623c54ffd4a61e044d3/sample_submissions/custom-openai) with substantial code from [Omar Mohamed's Veritas PLE v2.5](https://github.com/omar7550/veritas-ple/tree/49e54970f36126b6e6391a114947218da64dd4b3). Our FreeHand experiments motivated the revision checks. G7 names the evaluation of this separate codebase.
 
-We imported the author and peer loops, prompts, tool schemas, context and image budgets, MCP discovery, effort and request handling, generator detection, and finalization logic. The adapter runs the R2 preview compressor in the harness so that raster previews work without Pillow in the task container. We retained native version checks and incomplete-summary handling. For supported application actions the author tracks returned record IDs and explicit state changes until a matching readback. Other actions need manual verification by the solver. Reading an unrelated record does not verify an edit. The native preflight supplies findings and checked paths to the R2 gates.
+## Development results
 
-## Interface
+Both GPT solvers, their same-model reviewers and the GPT-6.2 Sol Medium development judge ran via **SIWC**, our personal subscription access. The judge assessed only tasks with a rubric. The competition entry uses the evaluator's endpoint and requires no SIWC components.
 
-The author has seven native tools. Bash runs calculations. read_file, write_file and edit_file handle incremental work. inspect_drawing searches or renders drawings. audit_deliverables opens the files on disk. finish repeats the checks and can return the work for correction. Application tools are published directly when possible. Large schemas use mcp_find and mcp_call.
+| First normal result on each task | Tasks | GPT-6.3 Astra | GPT-6.2 Sol |
+|---|---:|---:|---:|
+| **All public tasks** | **29** | **0.521060** | **0.459117** |
+| Program only | 12 | 0.428995 | 0.427367 |
+| Program and judge | 3 | 0.643842 | 0.476763 |
+| Rubric only | 14 | 0.573663 | 0.482550 |
+| Results below 0.40 | 29 | 13 | 14 |
+| Reported tokens per selected task, excluding judge | 29 | 9.97M | 4.90M |
 
-An independent review has a separate conversation and receives the brief, author summary, candidate paths and audit findings. It can check files, images and application data or run calculations. The shared shell has no enforced read-only sandbox. File identity is checked again after review. The author owns revisions.
+A normal result required a completed solve, a completed review if triggered, and a confirmed Kit score. We retained zeros. We used High for both routing tasks and XHigh on the remaining 27. Cached input is counted once. Unresolved usage makes totals lower bounds. Both models belong to one family. The table contains no sponsored-model or hidden-set results.
 
-The automatic checks cover detectable file, citation and geometry defects. IFC screening groups modeled systems or infers groups from labels. It reports possible splits and detached endpoints within a 250 mm search radius. Use ple route MODEL.ifc for this screen or add MAP.json for checks with explicit source, relay, target and gap definitions. Neither mode verifies flow or the completeness of the input list. Scripts must independently verify design requirements. The reviewer can miss facts and the automatic checks cannot establish full compliance.
+**Why check versions?** Across 344 audit reports the output changed after a passing script check 61 times. The system flagged all 61 earlier results as stale. In 58 cases the author had already supplied a new passing check in the same audit. Both models still scored below 0.40 on the same 11 tasks. A current check can overlook a governing requirement.
 
-## Revision checks
+## How a design reaches the evaluator
 
-The author can pass check_script and sources to audit_deliverables. The script runs only on that explicit request in the task container, with no arguments, from the workspace and with a 60 second limit. It should read the saved outputs and governing files, exit zero and end stdout with a JSON object such as {"passed": true, "detail": "Peak 32 kW at 09:00 against a 35 kW rating in sheet B"}. Use false for a failed check. The author controls the script, so this records its stated evidence without proving coverage or independence. A later change to the listed sources, script or outputs invalidates that evidence. The final audit compares versions without automatically executing the author's check.
+| Stage | What happens | Where to inspect |
+|---|---|---|
+| 1 · Read the brief | Find requested files, package members and generators. The author can add more paths. | [brief.py](brief.py) |
+| 2 · Build | Inspect drawings, run calculations, edit files and query connected applications. | [harness.py](harness.py), [taskbridge.py](taskbridge.py) |
+| 3 · Audit | Reopen the saved files, check formats and geometry, compare versions and run a requested script. | [field.py](field.py) |
+| 4 · Challenge | If selected, a second conversation can inspect originals and rerun calculations. The author handles revisions. | [harness.py](harness.py) |
+| 5 · Finish | Recheck the candidate and pending application edits. Return actionable findings or hand off to the Kit. | [serve.py](serve.py), [harness.py](harness.py) |
 
-A consequential decision can trigger a focused read-only review of up to three investigation turns and a verdict within 120 seconds. The normal R2 review remains available for structured outputs and preflight warnings. A cited gap can be returned once for investigation. The review and readback rules guide the author and do not grant permissions. If an engineering summary is cut off, the agent rejects the partial summary and can offload large earlier visible replies in the task workspace.
+The author has seven tools. `bash` runs calculations. `read_file`, `write_file` and `edit_file` handle files. `inspect_drawing` searches or renders a sheet. `audit_deliverables` checks work on disk. `finish` requests handoff. Application tools appear directly or through `mcp_find` and `mcp_call` for large catalogs.
 
-## Development exports and privacy
+<details>
+<summary><strong>Example · What changes invalidate a calculation?</strong></summary>
 
-The repository contains the scored outputs of 25 public development runs produced by our harness. We withheld four complete application-task folders after detecting private-key markers in database snapshots created by the official exporter. We have no confirmation that the embedded application state is safe to release. No replacement files or placeholder solutions were created. The evaluator assigns zero to the four missing folders. Summary statistics in the accompanying research report cover all 29 tasks and are labeled separately.
+Suppose a source specifies 170 L/s and a system supplies 180 L/s. A revision raises the requirement to 185 L/s. The memo and spreadsheet could still agree on the original decision. Comparing their contents to each other would miss the revision.
 
-The development solver was GPT-6.3 Astra via a personal subscription. Local model-based grading used GPT-6.2 Sol Medium. Astra High generated the two routing outputs at b3bbf71cafbb4edc397a23decc69fc385c029c79. Astra XHigh generated the other 23 at 3368bebb9cb8ded198fb465dcd2f5925be3839cd. We used the first normally completed result for each included task except offset routing, for which we used a later normal run scoring 0.955621. These selections are independent of the first-normal-completion analysis.
+The author can provide `check_script` and `sources` to `audit_deliverables`. The no-argument script runs in the task workspace on explicit request with a 60-second limit. It should read the current files, exit zero on success and end standard output with one JSON line.
 
-The development harness source was df18a7b3afadd9ebb828f692256043a50ffd3fd0. The competition profile uses google-cloud/gemini-4-neon. The development and release trees differ in submission.yaml and this README. The executable source is unchanged. The harness requests High for explicit generator contracts and XHigh otherwise. The evaluation gateway determines the effective setting.
+```json
+{"passed": true, "detail": "Available 180 L/s exceeds the 170 L/s requirement in revision 1."}
+```
 
-## Verification
+Use `false` for a failed check. The detail must be a string. A change to the declared source, script or saved outputs invalidates the earlier evidence. The final audit checks versions without silently running arbitrary scripts. A script can omit a source or test the wrong condition. A stale result can ultimately be reported as unverified.
 
-Use the [official PLE Kit](https://github.com/google-research/ple/tree/40357c967e22240509792623c54ffd4a61e044d3). With this repository checked out as a sibling named farrz-ple, run the following from the Kit root. Docker and model connectivity are needed for the last command. Keep local credentials in an external environment file.
+</details>
 
-    uv run python -m kit validate ../farrz-ple
-    uv run python -m kit artifacts ../farrz-ple
-    uv run python -m kit check ../farrz-ple --cancel-test --env-file ../local.env
+<details>
+<summary><strong>Limits · Geometry, applications and review</strong></summary>
 
-To run one public task independently with a configured evaluation proxy, use a clean checkout, an external environment file and a fresh output folder. This command can incur API charges and does not replace the shipped outputs.
+- The IFC screen groups systems by model relationships or names and looks for splits or detached endpoints within 250 mm. `ple route MODEL.ifc` runs the screen. Adding `MAP.json` supplies explicit sources, relays, targets and gaps. Both paths depend on the objects represented. Neither establishes flow.
+- Supported application edits track returned record IDs and explicit state changes. The author must verify other effects such as recipients, attachments and nested fields.
+- Review uses a fresh conversation with the same model and shares the workspace. The instructions request read-only investigation. The shell does not enforce it. File identities are checked after review.
+- A focused review allows up to three investigation turns within 120 seconds. A full review allows up to 12 within 420 seconds. Eligibility depends on time, the task and inspection findings. A cited gap can be returned once for investigation.
 
-    uv run python eval/run.py ../farrz-ple --tasks data-hall-mep-routing-offset --trials 1 --attempts 1 --no-export --out ../local-run --env-file ../local.env
+</details>
 
-The entry requires no personal subscription, private host or private data archive in the competition environment. The evaluator supplies the task, model credentials and endpoint.
+## Implementation and credits
+
+| Source | Contribution |
+|---|---|
+| Google Research PLE, Apache 2.0 | Custom OpenAI example and task bridge underpin the native implementation at `c3c8d09`. |
+| Omar Mohamed, Veritas PLE v2.5, Apache 2.0 | Via our local R2 fork `ab2a344` we incorporated author and peer loops, prompts, tool schemas, image and context budgets, application discovery, request handling, generator detection and finalization. |
+| farrz-ple | Integrated local file and geometry probes, extended generator recognition, tracked declared sources and output versions, added focused review and record-specific readback, and retained recovery from incomplete summaries. Preview compression runs on the harness side. |
+
+All submitted outputs came from our own development runs. The **FreeHand for PLE** research archive separately documents earlier prototypes, paired data, failures and offline controls.
+
+## What is in this submission?
+
+**Local export mean over 29 tasks · 0.469755.** The [artifacts](artifacts/) directory contains the original scored files and final messages from 25 Astra runs. We omitted the optional trajectories because they contain task briefs. We used first normal results except for offset routing, where a later normal attempt scored 0.955621. The comparison above keeps the earlier zero.
+
+Four application exports contained private-key markers in database snapshots. We withheld the four folders in full. Each contributes zero to the local export mean. We supplied no placeholder files. The organizer may rescore the exports.
+
+| Development source | Revision |
+|---|---|
+| G7 executable | `df18a7b3afadd9ebb828f692256043a50ffd3fd0` |
+| Astra High · two exported routing tasks | `b3bbf71cafbb4edc397a23decc69fc385c029c79` |
+| Astra XHigh · 23 other exports | `3368bebb9cb8ded198fb465dcd2f5925be3839cd` |
+
+The release changes the README and [submission.yaml](submission.yaml) relative to development. The executable source is unchanged. The single declared model is `google-cloud/gemini-4-neon`. Automatic effort requests High for a detected generator requirement and XHigh otherwise. The gateway determines the effective effort.
+
+## Reproduce the entry
+
+Check out the [official Kit at 40357c9](https://github.com/google-research/ple/tree/40357c967e22240509792623c54ffd4a61e044d3) alongside this repository. From the Kit root, inspect the entry and exports.
+
+```sh
+uv run python -m kit validate ../farrz-ple
+uv run python -m kit artifacts ../farrz-ple
+```
+
+The next commands require Docker and a configured evaluation proxy. They may incur model charges. Keep credentials outside the repository. Use a fresh output directory to preserve the supplied artifacts.
+
+```sh
+uv run python -m kit check ../farrz-ple --cancel-test --env-file ../local.env
+uv run python eval/run.py ../farrz-ple --tasks data-hall-mep-routing-offset --trials 1 --attempts 1 --no-export --out ../local-run --env-file ../local.env
+```
+
+The local protocol rehearsal used simulated replies. Live sponsored evaluation remains unverified.

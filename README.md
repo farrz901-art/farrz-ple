@@ -10,7 +10,7 @@
 | [Check the entry](#1-check-the-entry) | Git and uv. No model account or dataset access. |
 | [Generate and grade a fresh design](#2-connect-a-model) | Docker, Harbor, dataset access and a model endpoint. Model calls may incur charges. |
 
-**Version.** The [frozen competition entry](https://github.com/farrz901-art/farrz-ple/tree/a6b693370eaf4a561de214104a1b284651c4379c) targets `google-cloud/gemini-4-neon`. The commands below pin that commit and the matching Kit. SIWC was used for our development experiments only. You do not need our subscription or any private code to use the entry.
+**Version.** The [frozen competition entry](https://github.com/farrz901-art/farrz-ple/tree/ple-g7-final) targets `google-cloud/gemini-4-neon`. The commands below pin that commit and the matching Kit. SIWC was used for our development experiments only. You do not need our subscription or any private code to use the entry.
 
 ## Run one task
 
@@ -24,7 +24,7 @@ Use Bash with [Git](https://git-scm.com/downloads) and [uv](https://docs.astral.
 mkdir -p ~/ple-demo
 cd ~/ple-demo
 git clone https://github.com/farrz901-art/farrz-ple.git
-git -C farrz-ple switch --detach a6b693370eaf4a561de214104a1b284651c4379c
+git -C farrz-ple switch --detach ple-g7-final
 git clone https://github.com/google-research/ple.git
 cd ple
 git switch --detach 40357c967e22240509792623c54ffd4a61e044d3
@@ -227,9 +227,10 @@ Built on [Google Research's PLE sample](https://github.com/google-research/ple/t
 |---|---|
 | Google Research PLE, Apache 2.0 | Custom OpenAI example and task bridge underpin the native implementation at `c3c8d09`. |
 | Omar Mohamed, Veritas PLE v2.5, Apache 2.0 | Via our local R2 fork `ab2a344` we incorporated author and peer loops, prompts, tool schemas, image and context budgets, application discovery, request handling, generator detection and finalization. |
+| [Ple-Freehand-farrz](https://github.com/farrz901-art/Ple-Freehand-farrz) | Our FreeHand prototypes tested how to link checks to specific files and detect when edits invalidate earlier results. Those experiments informed the revision checks in farrz-ple. |
 | farrz-ple | Integrated local file and geometry probes, extended generator recognition, tracked declared sources and output versions, added focused review and record-specific readback, and retained recovery from incomplete summaries. Preview compression runs on the harness side. |
 
-All submitted outputs came from our own development runs. The [FreeHand for PLE](https://github.com/farrz901-art/Ple-Freehand-farrz) research archive separately documents earlier prototypes, paired data, failures and offline controls.
+All submitted outputs came from our own development runs. See [the FreeHand experiments](https://github.com/farrz901-art/Ple-Freehand-farrz/blob/main/EXPERIMENTS.md) for paired results and [the offline controls](https://github.com/farrz901-art/Ple-Freehand-farrz/blob/main/CONTROLS.md) for the tests behind these decisions.
 
 ## What is in this submission?
 
